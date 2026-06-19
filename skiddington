@@ -1,0 +1,217 @@
+local player = game.Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+--// GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "SKID_HUB"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 350, 0, 300)
+frame.Position = UDim2.new(0.5, -175, 0.5, -150)
+frame.BackgroundColor3 = Color3.fromRGB(0,0,0)
+frame.BackgroundTransparency = 0.3
+frame.BorderSizePixel = 0
+frame.Parent = gui
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,18)
+
+--// Title Bar
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1,0,0,35)
+titleBar.BackgroundColor3 = Color3.fromRGB(15,15,15)
+titleBar.BorderSizePixel = 0
+titleBar.Parent = frame
+Instance.new("UICorner", titleBar).CornerRadius = UDim.new(0,18)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,1,0)
+title.BackgroundTransparency = 1
+title.Text = "SKID HUB"
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 20
+title.Parent = titleBar
+
+--// Dragging
+local dragging, dragStart, startPos
+titleBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = frame.Position
+	end
+end)
+
+UIS.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = false
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+		local delta = input.Position - dragStart
+		frame.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+--// Tabs
+local normalPage = Instance.new("Frame")
+normalPage.Size = UDim2.new(1,-20,1,-60)
+normalPage.Position = UDim2.new(0,10,0,50)
+normalPage.BackgroundTransparency = 1
+normalPage.Parent = frame
+
+local opPage = Instance.new("Frame")
+opPage.Size = normalPage.Size
+opPage.Position = normalPage.Position
+opPage.BackgroundTransparency = 1
+opPage.Visible = false
+opPage.Parent = frame
+
+local normalTab = Instance.new("TextButton")
+normalTab.Size = UDim2.new(0,150,0,30)
+normalTab.Position = UDim2.new(0,10,0,40)
+normalTab.Text = "Normal"
+normalTab.Parent = frame
+Instance.new("UICorner", normalTab).CornerRadius = UDim.new(0,10)
+
+local opTab = Instance.new("TextButton")
+opTab.Size = UDim2.new(0,150,0,30)
+opTab.Position = UDim2.new(0,180,0,40)
+opTab.Text = "OP/Bannable"
+opTab.Parent = frame
+Instance.new("UICorner", opTab).CornerRadius = UDim.new(0,10)
+
+normalTab.MouseButton1Click:Connect(function()
+	normalPage.Visible = true
+	opPage.Visible = false
+end)
+
+opTab.MouseButton1Click:Connect(function()
+	normalPage.Visible = false
+	opPage.Visible = true
+end)
+
+--////////////////////////////////////////////////////
+-- 🎥 FOV SLIDER
+--////////////////////////////////////////////////////
+local fovLabel = Instance.new("TextLabel")
+fovLabel.Text = "FOV: 70"
+fovLabel.Size = UDim2.new(0,200,0,20)
+fovLabel.Position = UDim2.new(0,10,0,10)
+fovLabel.TextColor3 = Color3.new(1,1,1)
+fovLabel.BackgroundTransparency = 1
+fovLabel.Parent = normalPage
+
+local bar = Instance.new("Frame")
+bar.Size = UDim2.new(0,200,0,6)
+bar.Position = UDim2.new(0,10,0,35)
+bar.BackgroundColor3 = Color3.fromRGB(40,40,40)
+bar.Parent = normalPage
+Instance.new("UICorner", bar).CornerRadius = UDim.new(1,0)
+
+local fill = Instance.new("Frame")
+fill.Size = UDim2.new(0.3,0,1,0)
+fill.BackgroundColor3 = Color3.new(1,1,1)
+fill.Parent = bar
+Instance.new("UICorner", fill).CornerRadius = UDim.new(1,0)
+
+local knob = Instance.new("TextButton")
+knob.Size = UDim2.new(0,14,0,14)
+knob.Position = UDim2.new(0.3,-7,0.5,-7)
+knob.Text = ""
+knob.BackgroundColor3 = Color3.new(1,1,1)
+knob.Parent = bar
+Instance.new("UICorner", knob).CornerRadius = UDim.new(1,0)
+
+local draggingFOV = false
+
+knob.MouseButton1Down:Connect(function()
+	draggingFOV = true
+end)
+
+UIS.InputEnded:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 then
+		draggingFOV = false
+	end
+end)
+
+UIS.InputChanged:Connect(function(i)
+	if draggingFOV and i.UserInputType == Enum.UserInputType.MouseMovement then
+		local p = math.clamp(
+			(i.Position.X - bar.AbsolutePosition.X)/bar.AbsoluteSize.X,
+			0,1
+		)
+
+		knob.Position = UDim2.new(p,-7,0.5,-7)
+		fill.Size = UDim2.new(p,0,1,0)
+
+		local fov = math.floor(40 + p*80)
+		fovLabel.Text = "FOV: "..fov
+		workspace.CurrentCamera.FieldOfView = fov
+	end
+end)
+
+--////////////////////////////////////////////////////
+-- 🌀 SPIN
+--////////////////////////////////////////////////////
+local spinning = false
+local spinSpeed = 180
+
+local spinBtn = Instance.new("TextButton")
+spinBtn.Size = UDim2.new(0,200,0,30)
+spinBtn.Position = UDim2.new(0,10,0,70)
+spinBtn.Text = "Spin: OFF"
+spinBtn.Parent = normalPage
+Instance.new("UICorner", spinBtn).CornerRadius = UDim.new(0,10)
+
+spinBtn.MouseButton1Click:Connect(function()
+	spinning = not spinning
+	spinBtn.Text = spinning and "Spin: ON" or "Spin: OFF"
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	if spinning then
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if root then
+			root.CFrame *= CFrame.Angles(0, math.rad(spinSpeed*dt), 0)
+		end
+	end
+end)
+
+--////////////////////////////////////////////////////
+-- 🔓 SERVER ACTIONS
+--////////////////////////////////////////////////////
+local unlockEvent = game.ReplicatedStorage:WaitForChild("UnlockAllEvent")
+local carEvent = game.ReplicatedStorage:WaitForChild("GiveOwnerCar")
+
+local unlockBtn = Instance.new("TextButton")
+unlockBtn.Size = UDim2.new(0,200,0,30)
+unlockBtn.Position = UDim2.new(0,10,0,110)
+unlockBtn.Text = "Unlock All (Test)"
+unlockBtn.Parent = normalPage
+Instance.new("UICorner", unlockBtn).CornerRadius = UDim.new(0,10)
+
+unlockBtn.MouseButton1Click:Connect(function()
+	unlockEvent:FireServer()
+end)
+
+local carBtn = Instance.new("TextButton")
+carBtn.Size = UDim2.new(0,200,0,30)
+carBtn.Position = UDim2.new(0,10,0,150)
+carBtn.Text = "Give Owner Car"
+carBtn.Parent = normalPage
+Instance.new("UICorner", carBtn).CornerRadius = UDim.new(0,10)
+
+carBtn.MouseButton1Click:Connect(function()
+	carEvent:FireServer()
+end)
